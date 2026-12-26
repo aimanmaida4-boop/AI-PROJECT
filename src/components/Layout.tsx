@@ -86,12 +86,10 @@ export default function Layout() {
 
       <footer className="border-t border-gray-800 mt-8">
         <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
-          <span>Deepfake Detector — EfficientNet-B4 + GradCAM</span>
+          <span>TruthLens — OpenCLIP ViT-B-32 + PyTorch Linear Probe</span>
           <div className="flex gap-4">
             <Link to="/about" className="hover:text-gray-400 transition-colors">How it works</Link>
-            <a href="https://github.com/Yad4o/deepfake-detection-api" target="_blank" rel="noopener noreferrer" className="hover:text-gray-400 transition-colors">
-              API Repo
-            </a>
+            <Link to="/history" className="hover:text-gray-400 transition-colors">History</Link>
           </div>
         </div>
       </footer>
