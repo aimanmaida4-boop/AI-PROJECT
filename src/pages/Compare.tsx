@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { detectImage } from "../api";
+import { saveScanToHistory } from "../utils/scanHistory";
 import UploadZone from "../components/UploadZone";
 import ConfidenceMeter from "../components/ConfidenceMeter";
 import VerdictBadge from "../components/VerdictBadge";
@@ -77,7 +79,15 @@ export default function Compare() {
     try {
        const data = await detectImage(file);
        setResult(data);
-      
+      saveScanToHistory({
+  id: data.id ?? Date.now(),
+  original_filename: data.original_filename ?? file.name,
+  verdict: data.verdict,
+  fake_probability: data.fake_probability,
+  confidence: data.confidence ?? 0,
+  media_type: "image",
+  created_at: data.created_at ?? new Date().toISOString(),
+});
       toast(
      `${data.verdict.toUpperCase()} (${Math.round(data.fake_probability * 100)}%)`,
         data.verdict === "fake" ? "error" : "success"

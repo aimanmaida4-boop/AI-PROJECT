@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { deleteDetection, getStats, listDetections } from "../api";
+import {
+  clearScanHistory,
+  computeStatsFromHistory,
+  deleteScanFromHistory,
+  getScanHistory,
+} from "../utils/scanHistory";
 import VerdictBadge from "../components/VerdictBadge";
 import StatCard from "../components/StatCard";
 import { HistoryRowSkeleton } from "../components/Skeleton";
@@ -20,23 +25,21 @@ export default function History() {
   const [mediaType, setMediaType] = useState<MediaType | "">("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | number | null>(null);
 
-  async function load() {
+  function load() {
     setLoading(true);
     try {
-      const [data, s] = await Promise.all([
-        listDetections({
-          skip: page * PAGE_SIZE,
-          limit: PAGE_SIZE,
-          verdict: verdict || undefined,
-          media_type: mediaType || undefined,
-        }),
-        getStats(),
-      ]);
-      setItems(data);
-      setStats(s);
+      const all = getScanHistory();
+      const filtered = all.filter((item) => {
+        if (verdict && item.verdict !== verdict) return false;
+        if (mediaType && item.media_type !== mediaType) return false;
+        return true;
+      });
+
+      const start = page * PAGE_SIZE;
+      setItems(filtered.slice(start, start + PAGE_SIZE));
+      setStats(computeStatsFromHistory(all));
     } catch {
       toast("Failed to load history", "error");
     } finally {
@@ -44,42 +47,71 @@ export default function History() {
     }
   }
 
-  useEffect(() => { load(); }, [verdict, mediaType, page]);
+  useEffect(() => {
+    load();
+  }, [verdict, mediaType, page]);
 
   const displayed = search
     ? items.filter((i) => i.original_filename.toLowerCase().includes(search.toLowerCase()))
     : items;
 
-  async function handleDelete(id: number) {
+  function handleDelete(id: string | number) {
     try {
-      await deleteDetection(id);
-      setItems((prev) => prev.filter((i) => i.id !== id));
+      deleteScanFromHistory(String(id));
       setConfirmDelete(null);
+      load();
       toast("Detection deleted", "success");
     } catch {
       toast("Delete failed", "error");
     }
   }
 
+  function handleClearAll() {
+    try {
+      clearScanHistory();
+      setConfirmDelete(null);
+      setPage(0);
+      load();
+      toast("History cleared", "success");
+    } catch {
+      toast("Clear failed", "error");
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-white">History</h1>
-          <p className="text-gray-500 text-sm mt-0.5">All past detections</p>
+          <p className="text-gray-500 text-sm mt-0.5">All past detections (saved locally)</p>
         </div>
-        <Link
-          to="/"
-          className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
-        >
-          New analysis
-        </Link>
+        <div className="flex items-center gap-2">
+          {stats && stats.total_analyzed > 0 && (
+            <button
+              onClick={handleClearAll}
+              className="bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium px-3.5 py-2 rounded-xl transition-colors"
+            >
+              Clear history
+            </button>
+          )}
+          <Link
+            to="/"
+            className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+          >
+            New analysis
+          </Link>
+        </div>
       </div>
 
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <StatCard label="Total" value={stats.total_analyzed} />
-          <StatCard label="Fake" value={stats.fake_detected} accent="red" sub={`${Math.round(stats.fake_rate * 100)}% rate`} />
+          <StatCard
+            label="Fake"
+            value={stats.fake_detected}
+            accent="red"
+            sub={`${Math.round(stats.fake_rate * 100)}% rate`}
+          />
           <StatCard label="Real" value={stats.real_detected} accent="green" />
           <StatCard label="Uncertain" value={stats.uncertain} accent="yellow" />
         </div>
@@ -96,19 +128,33 @@ export default function History() {
         />
         <select
           value={verdict}
-          onChange={(e) => { setVerdict(e.target.value as Verdict | ""); setPage(0); }}
+          onChange={(e) => {
+            setVerdict(e.target.value as Verdict | "");
+            setPage(0);
+          }}
           className="bg-gray-800 border border-gray-700 text-sm rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500 transition-colors"
         >
           <option value="">All verdicts</option>
-          {VERDICTS.map((v) => <option key={v} value={v}>{v}</option>)}
+          {VERDICTS.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
         </select>
         <select
           value={mediaType}
-          onChange={(e) => { setMediaType(e.target.value as MediaType | ""); setPage(0); }}
+          onChange={(e) => {
+            setMediaType(e.target.value as MediaType | "");
+            setPage(0);
+          }}
           className="bg-gray-800 border border-gray-700 text-sm rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500 transition-colors"
         >
           <option value="">All types</option>
-          {MEDIA_TYPES.map((m) => <option key={m} value={m}>{m}</option>)}
+          {MEDIA_TYPES.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -123,7 +169,10 @@ export default function History() {
             description={search ? `No files matching "${search}"` : "Upload an image or video to get started"}
             action={
               !search ? (
-                <Link to="/" className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors">
+                <Link
+                  to="/"
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+                >
                   Analyze now
                 </Link>
               ) : undefined
@@ -135,17 +184,24 @@ export default function History() {
               key={item.id}
               className="flex items-center gap-4 p-4 bg-gray-900 border border-gray-800 rounded-xl hover:border-gray-700 transition-colors group"
             >
-              <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                item.verdict === "fake" ? "bg-red-500" :
-                item.verdict === "real" ? "bg-emerald-500" : "bg-amber-500"
-              }`} />
+              <div
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  item.verdict === "fake"
+                    ? "bg-red-500"
+                    : item.verdict === "real"
+                    ? "bg-emerald-500"
+                    : "bg-amber-500"
+                }`}
+              />
 
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-white truncate">{item.original_filename}</p>
                 <p className="text-xs text-gray-500 mt-0.5">
                   <span className="capitalize">{item.media_type}</span>
                   <span className="mx-1.5 text-gray-700">·</span>
-                  {new Date(item.created_at).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                  {item.created_at
+                    ? new Date(item.created_at).toLocaleDateString(undefined, { dateStyle: "medium" })
+                    : "Recent"}
                 </p>
               </div>
 
