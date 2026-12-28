@@ -3,8 +3,8 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { ToastContainer } from "./Toast";
 
 const NAV = [
-  { to: "/", label: "Analyze" },
-  { to: "/compare", label: "Compare" },
+  { to: "/", label: "Sign In" },
+  { to: "/aivsreal", label: "AI vs Real image check" },
   { to: "/webcam", label: "Webcam" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/history", label: "History" },
@@ -21,10 +21,10 @@ export default function Layout() {
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-xs font-bold text-white group-hover:bg-indigo-500 transition-colors">
-              DF
+              TL
             </div>
             <span className="font-semibold text-white tracking-tight hidden sm:block">
-              Deepfake Detector
+              TruthLens
             </span>
           </Link>
 
@@ -88,7 +88,7 @@ export default function Layout() {
         <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
           <span>TruthLens — OpenCLIP ViT-B-32 + PyTorch Linear Probe</span>
           <div className="flex gap-4">
-            <Link to="/about" className="hover:text-gray-400 transition-colors">How it works</Link>
+            <Link to="/about" className="hover:text-gray-400 transition-colors">About</Link>
             <Link to="/history" className="hover:text-gray-400 transition-colors">History</Link>
           </div>
         </div>

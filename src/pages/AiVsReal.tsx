@@ -64,7 +64,7 @@ function Slot({ label, result, loading, preview, onFile }: SlotProps) {
 
 
 
-export default function Compare() {
+export default function AiVsReal() {
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);

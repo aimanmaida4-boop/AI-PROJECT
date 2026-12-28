@@ -17,7 +17,7 @@ function MiniDonut({ fake, real, uncertain }: { fake: number; real: number; unce
   return (
     <div className="space-y-3">
       {[
-        { label: "Fake", pct: fakeP, color: "bg-red-500", text: "text-red-400" },
+        { label: "AI-generated", pct: fakeP, color: "bg-red-500", text: "text-red-400" },
         { label: "Real", pct: realP, color: "bg-emerald-500", text: "text-emerald-400" },
         { label: "Uncertain", pct: uncP, color: "bg-amber-500", text: "text-amber-400" },
       ].map((row) => (
@@ -43,7 +43,7 @@ function TrendBar({ items }: { items: DetectionSummary[] }) {
   if (!last20.length) return null;
   return (
     <div>
-      <p className="text-xs text-gray-500 uppercase tracking-widest mb-3">Recent activity (last 20)</p>
+      <p className="text-xs text-gray-500 uppercase tracking-widest mb-3">Recent scans (last 20)</p>
       <div className="flex items-end gap-1 h-12">
         {last20.map((item, i) => {
           const color =
@@ -91,19 +91,15 @@ export default function Dashboard() {
 
   useEffect(() => { load(); }, []);
 
-  const avgMs = recent.length
-    ? Math.round(recent.reduce((a, _) => a, 0))
-    : null;
 
-  const imageCount = recent.filter((r) => r.media_type === "image").length;
-  const videoCount = recent.filter((r) => r.media_type === "video").length;
 
+const imageCount = recent.filter((r) => r.media_type !== "video").length;
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-          <p className="text-gray-500 text-sm mt-0.5">Analysis statistics and trends</p>
+          <p className="text-gray-500 text-sm mt-0.5">TruthLens Image Analysis statistics and trends</p>
         </div>
         <button
           onClick={load}
@@ -123,10 +119,10 @@ export default function Dashboard() {
         </div>
       ) : stats ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard label="Total analyzed" value={stats.total_analyzed} />
-          <StatCard label="Fake detected" value={stats.fake_detected} accent="red" sub={`${Math.round(stats.fake_rate * 100)}% of total`} />
+          <StatCard label="Image analyzed" value={stats.total_analyzed} />
+          <StatCard label="AI-generated" value={stats.fake_detected} accent="red" sub={`${Math.round(stats.fake_rate * 100)}% of total`} />
           <StatCard label="Confirmed real" value={stats.real_detected} accent="green" />
-          <StatCard label="Avg fake prob" value={`${Math.round(stats.avg_fake_probability * 100)}%`} accent="indigo" />
+          <StatCard label="Avg AI score" value={`${Math.round(stats.avg_fake_probability * 100)}%`} accent="indigo" />
         </div>
       ) : null}
 
@@ -145,18 +141,13 @@ export default function Dashboard() {
               {[1, 2, 3].map((i) => <div key={i} className="h-6 bg-gray-800 rounded animate-pulse" />)}
             </div>
           )}
-          <div className="pt-2 border-t border-gray-800 grid grid-cols-2 gap-2 text-sm">
-            <div className="bg-gray-800 rounded-lg p-2 text-center">
-              <p className="text-xs text-gray-500 mb-0.5">Images</p>
-              <p className="font-semibold text-gray-200">{imageCount}</p>
-            </div>
-            <div className="bg-gray-800 rounded-lg p-2 text-center">
-              <p className="text-xs text-gray-500 mb-0.5">Videos</p>
-              <p className="font-semibold text-gray-200">{videoCount}</p>
-            </div>
-          </div>
+        <div className="pt-2 border-t border-gray-800 text-sm">
+        <div className="bg-gray-800 rounded-lg p-2.5 text-center">
+        <p className="text-xs text-gray-500 mb-0.5">Images scanned</p>
+        <p className="font-semibold text-gray-200">{imageCount}</p>
         </div>
-
+        </div>
+        </div>
         {/* Recent trend + table */}
         <div className="lg:col-span-2 bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-5">
           {loading ? (
@@ -165,13 +156,27 @@ export default function Dashboard() {
             </div>
           ) : recent.length === 0 ? (
             <EmptyState
-              icon="?"
-              title="No detections yet"
-              description="Upload an image or video to get started"
-              action={<Link to="/" className="text-indigo-400 text-sm hover:underline">Analyze now</Link>}
-            />
-          ) : (
-            <>
+  icon={
+    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 ring-4 ring-indigo-500/5 flex items-center justify-center text-indigo-400">
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
+        <rect x="8" y="8" width="8" height="8" rx="1.5" />
+      </svg>
+    </div>
+  }
+     title="No detections yet"
+     description="Upload an image to get started"
+     action={
+    <Link
+      to="/"
+      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
+    >
+      Analyze now
+    </Link>
+  }
+/>
+) : (
+<>
               <TrendBar items={recent} />
               <div className="border-t border-gray-800 pt-4 space-y-2">
                 <p className="text-xs text-gray-500 uppercase tracking-widest mb-3">Recent detections</p>
