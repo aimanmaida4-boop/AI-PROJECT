@@ -73,30 +73,43 @@ export default function AiVsReal() {
       toast("Please upload a JPG, PNG, or WEBP image", "error");
       return;
     }
-    setPreview(URL.createObjectURL(file));
+const nextPreview = URL.createObjectURL(file);
+    setPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return nextPreview;
+    });
 
     setLoading(true);
     try {
-       const data = await detectImage(file);
-       setResult(data);
+      const data = await detectImage(file);
+      const scanId = data.id ?? Date.now();
+      const record: DetectionResult = {
+        ...data,
+        id: scanId,
+        original_filename: data.original_filename ?? file.name,
+        created_at: data.created_at ?? new Date().toISOString(),
+      };
+
+      setResult(record);
       saveScanToHistory({
-  id: data.id ?? Date.now(),
-  original_filename: data.original_filename ?? file.name,
-  verdict: data.verdict,
-  fake_probability: data.fake_probability,
-  confidence: data.confidence ?? 0,
-  media_type: "image",
-  created_at: data.created_at ?? new Date().toISOString(),
-});
+        id: scanId,
+        original_filename: record.original_filename,
+        verdict: record.verdict,
+        fake_probability: record.fake_probability,
+        confidence: record.confidence ?? 0,
+        media_type: "image",
+        created_at: record.created_at,
+      });
       toast(
-     `${data.verdict.toUpperCase()} (${Math.round(data.fake_probability * 100)}%)`,
-        data.verdict === "fake" ? "error" : "success"
+        `${record.verdict.toUpperCase()} (${Math.round(record.fake_probability * 100)}%)`,
+        record.verdict === "fake" ? "error" : "success"
       );
     } catch (err) {
       toast(`Analysis failed: ${err instanceof Error ? err.message : "error"}`, "error");
     } finally {
       setLoading(false);
     }
+
   }
     return (
       <div className="space-y-8">

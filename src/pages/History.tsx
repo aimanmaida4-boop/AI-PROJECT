@@ -31,13 +31,22 @@ export default function History() {
     setLoading(true);
     try {
       const all = getScanHistory();
+      const query = search.trim().toLowerCase();
+
       const filtered = all.filter((item) => {
         if (verdict && item.verdict !== verdict) return false;
         if (mediaType && item.media_type !== mediaType) return false;
+        if (query && !item.original_filename.toLowerCase().includes(query)) return false;
         return true;
       });
 
-      const start = page * PAGE_SIZE;
+      const maxPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
+      const safePage = Math.min(page, maxPage);
+      if (safePage !== page) {
+        setPage(safePage);
+      }
+
+      const start = safePage * PAGE_SIZE;
       setItems(filtered.slice(start, start + PAGE_SIZE));
       setStats(computeStatsFromHistory(all));
     } catch {
@@ -49,11 +58,9 @@ export default function History() {
 
   useEffect(() => {
     load();
-  }, [verdict, mediaType, page]);
+  }, [verdict, mediaType, search, page]);
 
-  const displayed = search
-    ? items.filter((i) => i.original_filename.toLowerCase().includes(search.toLowerCase()))
-    : items;
+  const displayed = items;
 
   function handleDelete(id: string | number) {
     try {
@@ -95,7 +102,7 @@ export default function History() {
             </button>
           )}
           <Link
-            to="/"
+            to="/AiVsReal"
             className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
           >
             New analysis
@@ -123,7 +130,10 @@ export default function History() {
           type="text"
           placeholder="Search by filename..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
           className="flex-1 min-w-[180px] bg-gray-800 border border-gray-700 text-sm rounded-xl px-4 py-2 text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500 transition-colors"
         />
         <select
@@ -170,7 +180,7 @@ export default function History() {
             action={
               !search ? (
                 <Link
-                  to="/"
+                  to="/AiVsReal"
                   className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
                 >
                   Analyze now

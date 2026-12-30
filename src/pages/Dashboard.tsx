@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getStats, listDetections } from "../api";
+import { computeStatsFromHistory, getScanHistory } from "../utils/scanHistory";
 import StatCard from "../components/StatCard";
 import VerdictBadge from "../components/VerdictBadge";
 import { HistoryRowSkeleton } from "../components/Skeleton";
@@ -76,18 +77,20 @@ export default function Dashboard() {
   const [recent, setRecent] = useState<DetectionSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
-    setLoading(true);
-    try {
-      const [s, r] = await Promise.all([getStats(), listDetections({ limit: 20 })]);
-      setStats(s);
-      setRecent(r);
-    } catch {
-      toast("Failed to load dashboard", "error");
-    } finally {
-      setLoading(false);
-    }
+ async function load() {
+  setLoading(true);
+  try {
+    const [s, r] = await Promise.all([getStats(), listDetections({ limit: 20 })]);
+    setStats(s);
+    setRecent(r);
+  } catch {
+    const localHistory = getScanHistory();
+    setRecent(localHistory.slice(0, 20));
+    setStats(localHistory.length ? computeStatsFromHistory(localHistory) : null);
+  } finally {
+    setLoading(false);
   }
+}
 
   useEffect(() => { load(); }, []);
 
@@ -168,7 +171,7 @@ const imageCount = recent.filter((r) => r.media_type !== "video").length;
      description="Upload an image to get started"
      action={
     <Link
-      to="/"
+      to="/AiVsReal"
       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
     >
       Analyze now

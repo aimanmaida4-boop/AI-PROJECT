@@ -4,7 +4,7 @@ import { ToastContainer } from "./Toast";
 
 const NAV = [
   { to: "/", label: "Sign In" },
-  { to: "/aivsreal", label: "AI vs Real image check" },
+  { to: "/AiVsReal", label: "AI vs Real image check" },
   { to: "/webcam", label: "Webcam" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/history", label: "History" },

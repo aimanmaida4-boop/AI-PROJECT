@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getDetection } from "../api";
+import { getScanHistory } from "../utils/scanHistory";
 import ConfidenceMeter from "../components/ConfidenceMeter";
 import VerdictBadge from "../components/VerdictBadge";
 import FrameChart from "../components/FrameChart";
@@ -14,10 +15,30 @@ export default function ResultDetail() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (!id) return;
-    getDetection(Number(id)).then(setResult).catch((e) => setError(e.message));
-  }, [id]);
+ useEffect(() => {
+  if (!id) return;
+  let active = true;
+  setError(null);
+  setResult(null);
+
+  const localMatch = getScanHistory().find((item) => String(item.id) === String(id));
+  if (localMatch) {
+    setResult(localMatch as DetectionResult);
+    return;
+  }
+
+  getDetection(Number(id))
+    .then((data) => {
+      if (active) setResult(data);
+    })
+    .catch((e) => {
+      if (active) setError(e?.message || "Detection not found in local history");
+    });
+
+  return () => {
+    active = false;
+  };
+}, [id]);
 
   function handleShare() {
     navigator.clipboard.writeText(window.location.href).catch(() => {});
@@ -77,8 +98,7 @@ export default function ResultDetail() {
           </div>
         </div>
 
-        <ConfidenceMeter fakeProb={result.fake_probability} confidence={result.confidence} />
-
+        <ConfidenceMeter fakeProb={result.fake_probability ?? 0} confidence={result.confidence ?? 0} />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
           {[
             { label: "Faces detected", value: result.faces_count },
@@ -137,7 +157,7 @@ export default function ResultDetail() {
             </button>
           )}
           <Link
-            to="/"
+            to="/AiVsReal"
             className="text-sm text-gray-400 hover:text-gray-200 font-medium transition-colors"
           >
             Analyze another

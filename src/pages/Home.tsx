@@ -137,7 +137,7 @@ return (
       </div>
 
       <div className="flex flex-wrap gap-6 justify-center text-sm text-gray-500">
-        <Link to="/compare" className="hover:text-gray-300 transition-colors">AI vs Real image check</Link>
+        <Link to="/AiVsReal" className="hover:text-gray-300 transition-colors">AI vs Real image check</Link>
         <Link to="/dashboard" className="hover:text-gray-300 transition-colors">Dashboard</Link>
         <Link to="/about" className="hover:text-gray-300 transition-colors">About</Link>
       </div>

@@ -162,7 +162,7 @@ export default function About() {
       {/* CTA */}
       <div className="flex items-center justify-center gap-3 flex-wrap">
         <Link
-          to="/compare"
+          to="/AiVsReal"
           className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 transition-colors text-white font-medium px-6 py-3 rounded-xl"
         >
           AI Image Check
